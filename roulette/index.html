@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>名前ルーレット</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', 'Helvetica Neue', sans-serif;
+    background: #0f0c29;
+    background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+    min-height: 100vh;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px;
+  }
+
+  h1 {
+    font-size: 2rem;
+    letter-spacing: 0.2em;
+    margin-bottom: 24px;
+    text-shadow: 0 0 20px #a78bfa;
+    color: #e9d5ff;
+  }
+
+  .container {
+    display: flex;
+    gap: 24px;
+    width: 100%;
+    max-width: 900px;
+    align-items: flex-start;
+  }
+
+  /* ---- 左パネル ---- */
+  .panel {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 16px;
+    padding: 20px;
+    width: 260px;
+    flex-shrink: 0;
+  }
+
+  .panel h2 { font-size: 1rem; margin-bottom: 12px; color: #c4b5fd; }
+
+  #name-textarea {
+    width: 100%;
+    height: 180px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    font-size: 0.92rem;
+    line-height: 1.7;
+    outline: none;
+    resize: vertical;
+    margin-bottom: 12px;
+    font-family: inherit;
+  }
+  #name-textarea:focus { border-color: #a78bfa; }
+  #name-textarea::placeholder { color: rgba(255,255,255,0.3); }
+
+  #name-list {
+    list-style: none;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+
+  #name-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 10px;
+    border-radius: 8px;
+    margin-bottom: 4px;
+    background: rgba(255,255,255,0.06);
+    font-size: 0.9rem;
+    transition: opacity 0.3s;
+  }
+
+  #name-list li.selected {
+    opacity: 0.35;
+    text-decoration: line-through;
+    background: rgba(255,255,255,0.02);
+  }
+
+  #name-list li .del {
+    cursor: pointer;
+    color: #f87171;
+    font-size: 1rem;
+    line-height: 1;
+    padding: 0 4px;
+  }
+
+  .count { font-size: 0.8rem; color: #a1a1aa; margin-top: 10px; }
+
+  /* ---- 右パネル ---- */
+  .stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .roulette-box {
+    width: 100%;
+    height: 200px;
+    background: rgba(255,255,255,0.04);
+    border: 2px solid rgba(167,139,250,0.4);
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* 走るテキスト */
+  #spin-name {
+    font-size: 3rem;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    transition: none;
+    text-shadow: 0 0 30px currentColor;
+  }
+
+  /* 決定時の強調 */
+  .roulette-box.decided {
+    border-color: #fbbf24;
+    box-shadow: 0 0 40px #fbbf2488, 0 0 80px #fbbf2444;
+  }
+
+  /* 演出オーバーレイ */
+  .flash-overlay {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 100;
+    opacity: 0;
+  }
+
+  /* スポットライト */
+  .spotlight {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.12) 0%, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+  .roulette-box.spinning .spotlight { opacity: 1; }
+
+  /* ボタン */
+  #start-btn {
+    padding: 14px 48px;
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    border: none;
+    border-radius: 50px;
+    background: linear-gradient(135deg, #7c3aed, #db2777);
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 4px 24px #7c3aed66;
+    transition: transform 0.15s, box-shadow 0.15s;
+    user-select: none;
+  }
+  #start-btn:hover:not(:disabled) { transform: scale(1.05); box-shadow: 0 6px 32px #7c3aed88; }
+  #start-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* 結果表示 */
+  #result-area {
+    min-height: 60px;
+    font-size: 1.1rem;
+    text-align: center;
+    color: #fde68a;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+
+  /* リセット */
+  #reset-btn {
+    margin-top: 4px;
+    padding: 8px 28px;
+    border-radius: 50px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: transparent;
+    color: #a1a1aa;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  #reset-btn:hover { color: #fff; border-color: #fff; }
+
+  /* 花火キャンバス */
+  #fireworks {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 99;
+  }
+
+  /* 履歴 */
+  .history { font-size: 0.82rem; color: #94a3b8; text-align: center; line-height: 1.8; }
+  .history span { color: #fda4af; }
+
+  @keyframes pulse-glow {
+    0%,100% { text-shadow: 0 0 20px #a78bfa; }
+    50% { text-shadow: 0 0 60px #f0abfc, 0 0 100px #e879f9; }
+  }
+  .glow-pulse { animation: pulse-glow 0.4s ease-in-out infinite; }
+
+  @keyframes zoom-in {
+    from { transform: scale(0.5); opacity: 0; }
+    to   { transform: scale(1);   opacity: 1; }
+  }
+  .zoom-in { animation: zoom-in 0.4s cubic-bezier(0.34,1.56,0.64,1) both; }
+</style>
+</head>
+<body>
+
+<h1>🎰 名前ルーレット</h1>
+
+<div class="container">
+  <!-- 左: 名前入力 -->
+  <div class="panel">
+    <h2>生徒名リスト</h2>
+    <textarea id="name-textarea" placeholder="名前を1行ずつ入力…&#10;例）&#10;田中&#10;佐藤&#10;鈴木"></textarea>
+    <ul id="name-list"></ul>
+    <p class="count" id="count-label"></p>
+  </div>
+
+  <!-- 右: ルーレット -->
+  <div class="stage">
+    <div class="roulette-box" id="roulette-box">
+      <div class="spotlight"></div>
+      <span id="spin-name">？？？</span>
+    </div>
+
+    <button id="start-btn">スタート！</button>
+    <div id="result-area"></div>
+    <button id="reset-btn">選択リセット</button>
+    <div class="history" id="history"></div>
+  </div>
+</div>
+
+<canvas id="fireworks"></canvas>
+<div class="flash-overlay" id="flash-overlay"></div>
+
+<script>
+// =========== データ ===========
+let names = [];
+let selectedIndices = new Set();
+let isSpinning = false;
+let history = [];
+
+// =========== DOM ===========
+const nameTextarea = document.getElementById('name-textarea');
+const nameList   = document.getElementById('name-list');
+const countLabel = document.getElementById('count-label');
+const startBtn   = document.getElementById('start-btn');
+const spinName   = document.getElementById('spin-name');
+const rouletteBox= document.getElementById('roulette-box');
+const resultArea = document.getElementById('result-area');
+const resetBtn   = document.getElementById('reset-btn');
+const historyDiv = document.getElementById('history');
+const flashOv    = document.getElementById('flash-overlay');
+const fwCanvas   = document.getElementById('fireworks');
+const fwCtx      = fwCanvas.getContext('2d');
+
+// =========== textarea → names 同期 ===========
+function parseTextarea() {
+  const lines = nameTextarea.value.split('\n').map(s => s.trim()).filter(s => s.length > 0);
+  // 選択済みインデックスを名前ベースで保持し直す
+  const selectedNames = new Set([...selectedIndices].map(i => names[i]).filter(Boolean));
+  names = lines;
+  selectedIndices = new Set(
+    names.map((n, i) => selectedNames.has(n) ? i : -1).filter(i => i >= 0)
+  );
+  renderList();
+}
+
+nameTextarea.addEventListener('input', parseTextarea);
+
+function renderList() {
+  nameList.innerHTML = '';
+  names.forEach((n, i) => {
+    const li = document.createElement('li');
+    if (selectedIndices.has(i)) li.classList.add('selected');
+    li.innerHTML = `<span>${n}</span>`;
+    nameList.appendChild(li);
+  });
+  updateCount();
+  updateStartBtn();
+}
+
+function updateCount() {
+  const remaining = names.length - selectedIndices.size;
+  countLabel.textContent = names.length > 0 ? `残り ${remaining} 名 / 全 ${names.length} 名` : '';
+}
+
+function updateStartBtn() {
+  const remaining = names.length - selectedIndices.size;
+  startBtn.disabled = isSpinning || remaining === 0;
+}
+
+// =========== ルーレット ===========
+startBtn.addEventListener('click', startRoulette);
+
+function getRemaining() {
+  return names.map((n,i) => ({n,i})).filter(({i}) => !selectedIndices.has(i));
+}
+
+// 演出合計 3000ms になるよう設計
+// phase1: 40frame × 35ms = 1400ms
+// phase2:  8frame × 80ms =  640ms
+// phase3: 可変減速       =  960ms (6ステップ: 80+110+140+170+200+260 = 960ms)
+const SLOW_DELAYS = [80, 110, 140, 170, 200, 260];
+
+async function startRoulette() {
+  const remaining = getRemaining();
+  if (remaining.length === 0 || isSpinning) return;
+
+  isSpinning = true;
+  updateStartBtn();
+  resultArea.textContent = '';
+  rouletteBox.classList.remove('decided');
+  spinName.classList.remove('zoom-in', 'glow-pulse');
+
+  if (remaining.length === 1) {
+    const winner = remaining[0];
+    spinName.textContent = winner.n;
+    spinName.style.color = '#fff';
+    spinName.classList.add('zoom-in');
+    finalize(winner);
+    return;
+  }
+
+  const winner = remaining[Math.floor(Math.random() * remaining.length)];
+  const pool = remaining.map(r => r.n);
+
+  await spinPhase(pool, 40, 35);
+  await spinPhase(pool, 8, 80);
+  await spinSlow(pool, winner.n);
+
+  spinName.textContent = winner.n;
+  spinName.style.color = '#fbbf24';
+  spinName.classList.add('zoom-in', 'glow-pulse');
+  rouletteBox.classList.add('decided');
+  await flashEffect();
+  await launchFireworks();
+  finalize(winner);
+}
+
+function spinPhase(pool, frames, interval) {
+  return new Promise(resolve => {
+    let f = 0;
+    const colors = ['#f0abfc','#7dd3fc','#6ee7b7','#fde68a','#fca5a5','#c4b5fd'];
+    const timer = setInterval(() => {
+      spinName.textContent = pool[Math.floor(Math.random() * pool.length)];
+      spinName.style.color = colors[Math.floor(Math.random()*colors.length)];
+      if (++f >= frames) { clearInterval(timer); resolve(); }
+    }, interval);
+  });
+}
+
+function spinSlow(pool, winnerName) {
+  return new Promise(resolve => {
+    let step = 0;
+    const colors = ['#f0abfc','#7dd3fc','#6ee7b7','#fde68a','#fca5a5','#c4b5fd'];
+    function tick() {
+      if (step >= SLOW_DELAYS.length) { resolve(); return; }
+      const isLast = step === SLOW_DELAYS.length - 1;
+      spinName.textContent = isLast ? winnerName : pool[Math.floor(Math.random() * pool.length)];
+      spinName.style.color  = isLast ? '#fbbf24' : colors[Math.floor(Math.random()*colors.length)];
+      setTimeout(tick, SLOW_DELAYS[step++]);
+    }
+    tick();
+  });
+}
+
+function flashEffect() {
+  return new Promise(resolve => {
+    let count = 0;
+    function doFlash() {
+      flashOv.style.background = `hsl(${Math.random()*360},90%,70%)`;
+      flashOv.style.opacity = '0.25';
+      setTimeout(() => {
+        flashOv.style.opacity = '0';
+        if (++count < 4) setTimeout(doFlash, 80);
+        else resolve();
+      }, 60);
+    }
+    doFlash();
+  });
+}
+
+function finalize(winner) {
+  selectedIndices.add(winner.i);
+  history.push(winner.n);
+  renderList();
+  renderHistory();
+  isSpinning = false;
+  updateStartBtn();
+  resultArea.textContent = getRemaining().length === 0 ? `🎉 全員発表完了！` : `✨ ${winner.n} さん！`;
+}
+
+function renderHistory() {
+  if (history.length === 0) { historyDiv.textContent = ''; return; }
+  historyDiv.innerHTML = '発表順: ' + history.map((n,i) => `<span>${i+1}. ${n}</span>`).join(' → ');
+}
+
+// =========== リセット ===========
+resetBtn.addEventListener('click', () => {
+  selectedIndices.clear();
+  history = [];
+  spinName.textContent = '？？？';
+  spinName.style.color = '#fff';
+  spinName.classList.remove('zoom-in','glow-pulse');
+  rouletteBox.classList.remove('decided');
+  resultArea.textContent = '';
+  renderList();
+  renderHistory();
+});
+
+// =========== 花火 ===========
+const particles = [];
+
+function resizeFW() {
+  fwCanvas.width  = window.innerWidth;
+  fwCanvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeFW);
+resizeFW();
+
+function launchFireworks() {
+  return new Promise(resolve => {
+    for (let b = 0; b < 6; b++) {
+      setTimeout(() => {
+        const x = Math.random() * fwCanvas.width;
+        const y = Math.random() * fwCanvas.height * 0.6 + 60;
+        const hue = Math.random() * 360;
+        for (let p = 0; p < 60; p++) {
+          const angle = (Math.PI * 2 / 60) * p;
+          const speed = 3 + Math.random() * 5;
+          particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            alpha: 1,
+            color: `hsl(${hue + Math.random()*40},100%,65%)`,
+            size: 3 + Math.random() * 3,
+          });
+        }
+      }, b * 200);
+    }
+    animateFW();
+    setTimeout(resolve, 2000);
+  });
+}
+
+function animateFW() {
+  fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+  particles.forEach(p => {
+    p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.alpha -= 0.018;
+    fwCtx.globalAlpha = Math.max(0, p.alpha);
+    fwCtx.fillStyle = p.color;
+    fwCtx.beginPath();
+    fwCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    fwCtx.fill();
+  });
+  fwCtx.globalAlpha = 1;
+  for (let i = particles.length - 1; i >= 0; i--) {
+    if (particles[i].alpha <= 0) particles.splice(i, 1);
+  }
+  if (particles.length > 0) requestAnimationFrame(animateFW);
+  else fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+}
+
+renderList();
+</script>
+</body>
+</html>
