@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apps — kuragebrain</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Helvetica Neue', 'Hiragino Sans', sans-serif;
+    background: #0a0a0a;
+    color: #fff;
+    min-height: 100vh;
+    padding: 64px 24px;
+  }
+
+  header {
+    max-width: 960px;
+    margin: 0 auto 56px;
+  }
+
+  header a {
+    color: #666;
+    text-decoration: none;
+    font-size: 13px;
+    letter-spacing: 0.05em;
+  }
+
+  header a:hover { color: #fff; }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 600;
+    margin-top: 20px;
+    letter-spacing: -0.02em;
+  }
+
+  h1 span {
+    color: #444;
+    font-weight: 400;
+  }
+
+  .grid {
+    max-width: 960px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2px;
+  }
+
+  .card {
+    background: #111;
+    text-decoration: none;
+    color: inherit;
+    display: block;
+    transition: background 0.15s;
+  }
+
+  .card:hover { background: #1a1a1a; }
+
+  .thumbnail {
+    width: 100%;
+    aspect-ratio: 16/9;
+    background: #1c1c1c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    overflow: hidden;
+  }
+
+  .thumbnail img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .card-body {
+    padding: 20px;
+  }
+
+  .card-name {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    letter-spacing: -0.01em;
+  }
+
+  .card-desc {
+    font-size: 13px;
+    color: #666;
+    line-height: 1.5;
+  }
+
+  footer {
+    max-width: 960px;
+    margin: 80px auto 0;
+    font-size: 12px;
+    color: #333;
+  }
+
+  footer a { color: #444; text-decoration: none; }
+  footer a:hover { color: #fff; }
+
+  @media (max-width: 600px) {
+    body { padding: 40px 16px; }
+    h1 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <a href="https://kuragebrain.com">← kuragebrain.com</a>
+  <h1>Apps <span>/ クリエイティブツール集</span></h1>
+</header>
+
+<div class="grid">
+
+  <a class="card" href="/roulette/">
+    <div class="thumbnail">🎰</div>
+    <div class="card-body">
+      <div class="card-name">名前ルーレット</div>
+      <div class="card-desc">生徒名を入力してランダムに選出。授業やワークショップで活躍。</div>
+    </div>
+  </a>
+
+  <a class="card" href="#">
+    <div class="thumbnail">⏱️</div>
+    <div class="card-body">
+      <div class="card-name">タイマー</div>
+      <div class="card-desc">グループワークやプレゼンの時間管理をシンプルに。</div>
+    </div>
+  </a>
+
+  <a class="card" href="#">
+    <div class="thumbnail">🎲</div>
+    <div class="card-body">
+      <div class="card-name">チーム分けジェネレーター</div>
+      <div class="card-desc">メンバーを入力して即座にランダムチーム編成。</div>
+    </div>
+  </a>
+
+  <a class="card" href="#">
+    <div class="thumbnail">💬</div>
+    <div class="card-body">
+      <div class="card-name">アイデア投票</div>
+      <div class="card-desc">ブレスト後の案をその場でリアルタイム投票。</div>
+    </div>
+  </a>
+
+  <a class="card" href="#">
+    <div class="thumbnail">🎨</div>
+    <div class="card-body">
+      <div class="card-name">カラーパレット生成</div>
+      <div class="card-desc">キーワードからブランドカラーの組み合わせを提案。</div>
+    </div>
+  </a>
+
+  <a class="card" href="#">
+    <div class="thumbnail">📝</div>
+    <div class="card-body">
+      <div class="card-name">ふりかえりボード</div>
+      <div class="card-desc">KPTフォーマットで授業・研修の振り返りを整理。</div>
+    </div>
+  </a>
+
+  <!-- 今後のアプリはここに追加 -->
+
+</div>
+
+<footer>
+  <a href="https://kuragebrain.com">kuragebrain.com</a>
+</footer>
+
+</body>
+</html>
