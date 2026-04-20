@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>タイマー</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --color: #ffffff;
+    --bg: #0a0a0a;
+  }
+
+  body {
+    font-family: 'Helvetica Neue', 'Hiragino Sans', sans-serif;
+    background: var(--bg);
+    color: var(--color);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    transition: background 0.5s;
+  }
+
+  body.warn { background: #1a1400; }
+  body.danger { background: #1a0000; }
+
+  /* 戻るリンク */
+  .back {
+    position: fixed;
+    top: 20px;
+    left: 24px;
+    color: #444;
+    text-decoration: none;
+    font-size: 13px;
+  }
+  .back:hover { color: #fff; }
+
+  /* 全画面ボタン */
+  .fullscreen-btn {
+    position: fixed;
+    top: 20px;
+    right: 24px;
+    background: none;
+    border: 1px solid #333;
+    color: #666;
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+  }
+  .fullscreen-btn:hover { color: #fff; border-color: #666; }
+
+  .icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+  }
+
+  /* タイマー表示 */
+  .display {
+    font-size: clamp(80px, 20vw, 180px);
+    font-weight: 200;
+    letter-spacing: -0.03em;
+    color: var(--color);
+    transition: color 0.5s;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    margin-bottom: 48px;
+  }
+
+  .display.warn { color: #f5c400; }
+  .display.danger { color: #ff3b30; }
+
+  /* プリセット */
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 32px;
+    max-width: 560px;
+  }
+
+  .preset-btn {
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    color: #aaa;
+    padding: 8px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.1s;
+  }
+
+  .preset-btn:hover, .preset-btn.active {
+    background: #fff;
+    border-color: #fff;
+    color: #000;
+  }
+
+  /* カスタム入力 */
+  .custom {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 40px;
+    color: #555;
+    font-size: 13px;
+  }
+
+  .custom input {
+    width: 60px;
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    color: #fff;
+    padding: 8px;
+    border-radius: 4px;
+    font-size: 14px;
+    text-align: center;
+  }
+
+  .custom input:focus {
+    outline: none;
+    border-color: #555;
+  }
+
+  .custom-set {
+    background: none;
+    border: 1px solid #333;
+    color: #888;
+    padding: 8px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .custom-set:hover { color: #fff; border-color: #666; }
+
+  /* コントロール */
+  .controls {
+    display: flex;
+    gap: 12px;
+  }
+
+  .btn {
+    padding: 14px 40px;
+    border-radius: 4px;
+    font-size: 16px;
+    cursor: pointer;
+    border: none;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    transition: opacity 0.1s;
+  }
+
+  .btn:active { opacity: 0.7; }
+
+  .btn-start {
+    background: #fff;
+    color: #000;
+    min-width: 140px;
+  }
+
+  .btn-reset {
+    background: #1a1a1a;
+    color: #888;
+    border: 1px solid #2a2a2a;
+  }
+
+  .btn-reset:hover { color: #fff; }
+
+  @media (max-width: 480px) {
+    .display { margin-bottom: 32px; }
+    .btn { padding: 12px 28px; font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+
+<a class="back" href="/">← Apps</a>
+<button class="fullscreen-btn" onclick="toggleFullscreen()">全画面</button>
+
+<div class="icon">⏱️</div>
+<div class="display" id="display">5:00</div>
+
+<div class="presets">
+  <button class="preset-btn" onclick="setPreset(30)">30秒</button>
+  <button class="preset-btn active" onclick="setPreset(60)">1分</button>
+  <button class="preset-btn" onclick="setPreset(180)">3分</button>
+  <button class="preset-btn" onclick="setPreset(300)">5分</button>
+  <button class="preset-btn" onclick="setPreset(600)">10分</button>
+  <button class="preset-btn" onclick="setPreset(900)">15分</button>
+  <button class="preset-btn" onclick="setPreset(1800)">30分</button>
+  <button class="preset-btn" onclick="setPreset(3600)">60分</button>
+</div>
+
+<div class="custom">
+  <input type="number" id="customMin" placeholder="分" min="0" max="99">
+  <span>分</span>
+  <input type="number" id="customSec" placeholder="秒" min="0" max="59">
+  <span>秒</span>
+  <button class="custom-set" onclick="setCustom()">セット</button>
+</div>
+
+<div class="controls">
+  <button class="btn btn-start" id="startBtn" onclick="toggleTimer()">スタート</button>
+  <button class="btn btn-reset" onclick="resetTimer()">リセット</button>
+</div>
+
+<script>
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  function playTone(freq, duration, type = 'sine', volume = 0.3) {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  }
+
+  function playBell() {
+    playTone(880, 0.8, 'sine', 0.4);
+    setTimeout(() => playTone(1100, 0.5, 'sine', 0.2), 100);
+  }
+
+  function playCountdownBeep() {
+    playTone(660, 0.15, 'square', 0.2);
+  }
+
+  function playEnd() {
+    const times = [0, 150, 300, 600, 750, 900, 1200, 1350, 1500];
+    times.forEach(t => setTimeout(() => playTone(880, 0.2, 'square', 0.3), t));
+  }
+
+  let total = 300;
+  let remaining = 300;
+  let running = false;
+  let interval = null;
+  let warnedOneMin = false;
+  let activePreset = null;
+
+  const display = document.getElementById('display');
+  const startBtn = document.getElementById('startBtn');
+  const body = document.body;
+
+  function format(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function updateDisplay() {
+    display.textContent = format(remaining);
+    display.className = 'display';
+    body.className = '';
+    if (remaining <= 10 && remaining > 0) {
+      display.classList.add('danger');
+      body.classList.add('danger');
+    } else if (remaining <= 60 && total > 60) {
+      display.classList.add('warn');
+      body.classList.add('warn');
+    }
+  }
+
+  function setPreset(sec) {
+    if (running) return;
+    total = sec;
+    remaining = sec;
+    warnedOneMin = false;
+    updateDisplay();
+    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+  }
+
+  function setCustom() {
+    if (running) return;
+    const m = parseInt(document.getElementById('customMin').value) || 0;
+    const s = parseInt(document.getElementById('customSec').value) || 0;
+    const sec = m * 60 + s;
+    if (sec <= 0) return;
+    total = sec;
+    remaining = sec;
+    warnedOneMin = false;
+    updateDisplay();
+    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  }
+
+  function toggleTimer() {
+    audioCtx.resume();
+    if (running) {
+      clearInterval(interval);
+      running = false;
+      startBtn.textContent = 'スタート';
+    } else {
+      if (remaining <= 0) return;
+      running = true;
+      startBtn.textContent = '一時停止';
+      interval = setInterval(() => {
+        remaining--;
+        updateDisplay();
+
+        if (remaining === 60 && total > 60 && !warnedOneMin) {
+          warnedOneMin = true;
+          playBell();
+        }
+
+        if (remaining <= 10 && remaining > 0) {
+          playCountdownBeep();
+        }
+
+        if (remaining <= 0) {
+          clearInterval(interval);
+          running = false;
+          startBtn.textContent = 'スタート';
+          playEnd();
+        }
+      }, 1000);
+    }
+  }
+
+  function resetTimer() {
+    clearInterval(interval);
+    running = false;
+    remaining = total;
+    warnedOneMin = false;
+    startBtn.textContent = 'スタート';
+    updateDisplay();
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen();
+    } else {
+      document.exitFullscreen();
+    }
+  }
+
+  // 初期表示を5分に合わせる
+  document.querySelectorAll('.preset-btn')[3].classList.add('active');
+  document.querySelectorAll('.preset-btn')[1].classList.remove('active');
+  setPreset(300);
+  document.querySelectorAll('.preset-btn')[3].classList.add('active');
+
+  updateDisplay();
+</script>
+</body>
+</html>
