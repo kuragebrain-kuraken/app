@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>チーム分け</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Helvetica Neue', 'Hiragino Sans', sans-serif;
+    background: #0a0a0a;
+    color: #fff;
+    min-height: 100vh;
+    padding: 48px 24px 64px;
+  }
+
+  .back {
+    position: fixed;
+    top: 20px;
+    left: 24px;
+    color: #444;
+    text-decoration: none;
+    font-size: 13px;
+  }
+  .back:hover { color: #fff; }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  /* サイコロ */
+  .dice-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 8px;
+    height: 80px;
+    align-items: center;
+    perspective: 400px;
+  }
+
+  .dice {
+    width: 60px;
+    height: 60px;
+    position: relative;
+    transform-style: preserve-3d;
+    transform: rotateX(0deg) rotateY(0deg);
+    transition: transform 0.1s;
+  }
+
+  .dice.rolling {
+    animation: roll 0.6s ease-out forwards;
+  }
+
+  @keyframes roll {
+    0%   { transform: rotateX(0deg)   rotateY(0deg); }
+    20%  { transform: rotateX(180deg) rotateY(90deg); }
+    40%  { transform: rotateX(360deg) rotateY(180deg); }
+    60%  { transform: rotateX(270deg) rotateY(360deg); }
+    80%  { transform: rotateX(450deg) rotateY(270deg); }
+    100% { transform: rotateX(360deg) rotateY(360deg); }
+  }
+
+  .face {
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    background: #1e1e1e;
+    border: 2px solid #333;
+    border-radius: 10px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    padding: 8px;
+    gap: 3px;
+  }
+
+  .face.front  { transform: translateZ(30px); }
+  .face.back   { transform: rotateY(180deg) translateZ(30px); }
+  .face.right  { transform: rotateY(90deg)  translateZ(30px); }
+  .face.left   { transform: rotateY(-90deg) translateZ(30px); }
+  .face.top    { transform: rotateX(90deg)  translateZ(30px); }
+  .face.bottom { transform: rotateX(-90deg) translateZ(30px); }
+
+  .dot {
+    background: #fff;
+    border-radius: 50%;
+  }
+  .empty { background: transparent; }
+
+  h1 {
+    text-align: center;
+    font-size: 22px;
+    font-weight: 600;
+    margin-bottom: 40px;
+    letter-spacing: -0.02em;
+  }
+
+  .section {
+    margin-bottom: 24px;
+  }
+
+  label {
+    display: block;
+    font-size: 12px;
+    color: #666;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  textarea {
+    width: 100%;
+    background: #111;
+    border: 1px solid #222;
+    color: #fff;
+    border-radius: 6px;
+    padding: 14px;
+    font-size: 14px;
+    line-height: 1.7;
+    resize: vertical;
+    min-height: 160px;
+    font-family: inherit;
+  }
+  textarea:focus { outline: none; border-color: #444; }
+
+  /* 分け方 */
+  .split-toggle {
+    display: flex;
+    gap: 2px;
+    background: #111;
+    border: 1px solid #222;
+    border-radius: 6px;
+    padding: 3px;
+    margin-bottom: 12px;
+  }
+
+  .split-toggle button {
+    flex: 1;
+    background: none;
+    border: none;
+    color: #666;
+    padding: 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.15s;
+  }
+
+  .split-toggle button.active {
+    background: #fff;
+    color: #000;
+    font-weight: 500;
+  }
+
+  .number-input {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .number-input button {
+    width: 36px;
+    height: 36px;
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    color: #fff;
+    border-radius: 6px;
+    font-size: 18px;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .number-input button:hover { background: #2a2a2a; }
+
+  .number-input span {
+    font-size: 24px;
+    font-weight: 300;
+    min-width: 40px;
+    text-align: center;
+  }
+
+  .number-input small {
+    color: #555;
+    font-size: 13px;
+  }
+
+  /* チーム名 */
+  .name-presets {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .name-preset-btn {
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    color: #888;
+    padding: 6px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.1s;
+  }
+  .name-preset-btn:hover, .name-preset-btn.active {
+    background: #fff;
+    border-color: #fff;
+    color: #000;
+  }
+
+  .custom-names {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .custom-name-input {
+    background: #111;
+    border: 1px solid #222;
+    color: #fff;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  .custom-name-input:focus { outline: none; border-color: #444; }
+
+  /* シャッフルボタン */
+  .shuffle-btn {
+    width: 100%;
+    padding: 16px;
+    background: #fff;
+    color: #000;
+    border: none;
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 8px;
+    letter-spacing: 0.02em;
+    transition: opacity 0.1s;
+  }
+  .shuffle-btn:active { opacity: 0.8; }
+  .shuffle-btn:disabled { opacity: 0.4; cursor: default; }
+
+  /* 結果 */
+  .result {
+    margin-top: 40px;
+    display: none;
+  }
+
+  .result.show { display: block; }
+
+  .result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .result-header h2 {
+    font-size: 14px;
+    color: #666;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .reshuffle-btn {
+    background: none;
+    border: 1px solid #2a2a2a;
+    color: #888;
+    padding: 6px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .reshuffle-btn:hover { color: #fff; border-color: #555; }
+
+  .teams-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+  }
+
+  .team-card {
+    background: #111;
+    border: 1px solid #1e1e1e;
+    border-radius: 8px;
+    padding: 16px;
+    animation: fadeIn 0.3s ease forwards;
+    opacity: 0;
+  }
+
+  @keyframes fadeIn {
+    to { opacity: 1; transform: translateY(0); }
+    from { opacity: 0; transform: translateY(8px); }
+  }
+
+  .team-name {
+    font-size: 12px;
+    color: #666;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .member {
+    font-size: 15px;
+    padding: 4px 0;
+    border-bottom: 1px solid #1a1a1a;
+    color: #ddd;
+  }
+  .member:last-child { border-bottom: none; }
+</style>
+</head>
+<body>
+
+<a class="back" href="/">← Apps</a>
+
+<div class="container">
+
+  <div class="dice-wrap">
+    <div class="dice" id="dice">
+      <!-- 1 -->
+      <div class="face front">
+        <div class="empty"></div><div class="empty"></div><div class="empty"></div>
+        <div class="empty"></div><div class="dot"></div><div class="empty"></div>
+        <div class="empty"></div><div class="empty"></div><div class="empty"></div>
+      </div>
+      <!-- 6 -->
+      <div class="face back">
+        <div class="dot"></div><div class="empty"></div><div class="dot"></div>
+        <div class="dot"></div><div class="empty"></div><div class="dot"></div>
+        <div class="dot"></div><div class="empty"></div><div class="dot"></div>
+      </div>
+      <!-- 3 -->
+      <div class="face right">
+        <div class="dot"></div><div class="empty"></div><div class="empty"></div>
+        <div class="empty"></div><div class="dot"></div><div class="empty"></div>
+        <div class="empty"></div><div class="empty"></div><div class="dot"></div>
+      </div>
+      <!-- 4 -->
+      <div class="face left">
+        <div class="dot"></div><div class="empty"></div><div class="dot"></div>
+        <div class="empty"></div><div class="empty"></div><div class="empty"></div>
+        <div class="dot"></div><div class="empty"></div><div class="dot"></div>
+      </div>
+      <!-- 2 -->
+      <div class="face top">
+        <div class="dot"></div><div class="empty"></div><div class="empty"></div>
+        <div class="empty"></div><div class="empty"></div><div class="empty"></div>
+        <div class="empty"></div><div class="empty"></div><div class="dot"></div>
+      </div>
+      <!-- 5 -->
+      <div class="face bottom">
+        <div class="dot"></div><div class="empty"></div><div class="dot"></div>
+        <div class="empty"></div><div class="dot"></div><div class="empty"></div>
+        <div class="dot"></div><div class="empty"></div><div class="dot"></div>
+      </div>
+    </div>
+  </div>
+
+  <h1>チーム分け</h1>
+
+  <div class="section">
+    <label>メンバー（1行ずつ）</label>
+    <textarea id="members" placeholder="田中&#10;佐藤&#10;鈴木&#10;伊藤&#10;山田&#10;渡辺"></textarea>
+  </div>
+
+  <div class="section">
+    <label>分け方</label>
+    <div class="split-toggle">
+      <button class="active" id="byTeamBtn" onclick="setSplitMode('team')">チーム数で分ける</button>
+      <button id="bySizeBtn" onclick="setSplitMode('size')">人数で分ける</button>
+    </div>
+    <div class="number-input">
+      <button onclick="changeNum(-1)">−</button>
+      <span id="numDisplay">3</span>
+      <button onclick="changeNum(1)">＋</button>
+      <small id="numLabel">チーム</small>
+    </div>
+  </div>
+
+  <div class="section">
+    <label>チーム名</label>
+    <div class="name-presets">
+      <button class="name-preset-btn" onclick="applyPreset('alpha')">A・B・C</button>
+      <button class="name-preset-btn" onclick="applyPreset('num')">1・2・3</button>
+      <button class="name-preset-btn" onclick="applyPreset('color')">赤・青・黄</button>
+      <button class="name-preset-btn active" onclick="applyPreset('custom')">カスタム</button>
+    </div>
+    <div class="custom-names" id="customNames"></div>
+  </div>
+
+  <button class="shuffle-btn" onclick="shuffle()">シャッフル</button>
+
+  <div class="result" id="result">
+    <div class="result-header">
+      <h2>結果</h2>
+      <button class="reshuffle-btn" onclick="reshuffle()">再シャッフル</button>
+    </div>
+    <div class="teams-grid" id="teamsGrid"></div>
+  </div>
+
+</div>
+
+<script>
+  let splitMode = 'team';
+  let num = 3;
+  let nameMode = 'custom';
+  let lastMembers = [];
+
+  const presets = {
+    alpha: ['A','B','C','D','E','F','G','H'],
+    num:   ['1','2','3','4','5','6','7','8'],
+    color: ['赤','青','黄','緑','紫','橙','桃','水'],
+  };
+
+  function setSplitMode(mode) {
+    splitMode = mode;
+    document.getElementById('byTeamBtn').classList.toggle('active', mode === 'team');
+    document.getElementById('bySizeBtn').classList.toggle('active', mode === 'size');
+    document.getElementById('numLabel').textContent = mode === 'team' ? 'チーム' : '人 / チーム';
+    updateCustomNames();
+  }
+
+  function changeNum(d) {
+    num = Math.max(2, num + d);
+    document.getElementById('numDisplay').textContent = num;
+    if (nameMode === 'custom') updateCustomNames();
+  }
+
+  function applyPreset(mode) {
+    nameMode = mode;
+    document.querySelectorAll('.name-preset-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+    updateCustomNames();
+  }
+
+  function getTeamCount(memberCount) {
+    if (splitMode === 'team') return num;
+    return Math.max(1, Math.ceil(memberCount / num));
+  }
+
+  function updateCustomNames() {
+    const memberCount = getMembers().length || num;
+    const count = getTeamCount(memberCount);
+    const container = document.getElementById('customNames');
+
+    if (nameMode !== 'custom') {
+      container.innerHTML = '';
+      return;
+    }
+
+    const current = [...container.querySelectorAll('input')].map(i => i.value);
+    container.innerHTML = '';
+    for (let i = 0; i < count; i++) {
+      const input = document.createElement('input');
+      input.className = 'custom-name-input';
+      input.placeholder = `チーム ${i + 1}`;
+      input.value = current[i] || '';
+      container.appendChild(input);
+    }
+  }
+
+  function getMembers() {
+    return document.getElementById('members').value
+      .split('\n')
+      .map(s => s.trim())
+      .filter(s => s.length > 0);
+  }
+
+  function getTeamNames(count) {
+    if (nameMode !== 'custom') {
+      return presets[nameMode].slice(0, count);
+    }
+    const inputs = document.querySelectorAll('#customNames input');
+    return [...inputs].map((inp, i) => inp.value.trim() || `チーム ${i + 1}`);
+  }
+
+  function doShuffle(members) {
+    const arr = [...members];
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    const count = getTeamCount(arr.length);
+    const teams = Array.from({ length: count }, () => []);
+    arr.forEach((m, i) => teams[i % count].push(m));
+    return { teams, names: getTeamNames(count) };
+  }
+
+  function renderTeams(teams, names) {
+    const grid = document.getElementById('teamsGrid');
+    grid.innerHTML = '';
+    teams.forEach((members, i) => {
+      const card = document.createElement('div');
+      card.className = 'team-card';
+      card.style.animationDelay = `${i * 60}ms`;
+      card.innerHTML = `
+        <div class="team-name">${names[i] || `チーム ${i+1}`}</div>
+        ${members.map(m => `<div class="member">${m}</div>`).join('')}
+      `;
+      grid.appendChild(card);
+    });
+    document.getElementById('result').classList.add('show');
+  }
+
+  function shuffle() {
+    const members = getMembers();
+    if (members.length < 2) { alert('メンバーを2人以上入力してください'); return; }
+    lastMembers = members;
+
+    const dice = document.getElementById('dice');
+    dice.classList.remove('rolling');
+    void dice.offsetWidth;
+    dice.classList.add('rolling');
+    playDiceRoll();
+
+    document.querySelector('.shuffle-btn').disabled = true;
+
+    setTimeout(() => {
+      const { teams, names } = doShuffle(members);
+      renderTeams(teams, names);
+      dice.classList.remove('rolling');
+      document.querySelector('.shuffle-btn').disabled = false;
+    }, 650);
+  }
+
+  function reshuffle() {
+    if (!lastMembers.length) return;
+    const dice = document.getElementById('dice');
+    dice.classList.remove('rolling');
+    void dice.offsetWidth;
+    dice.classList.add('rolling');
+    playDiceRoll();
+    setTimeout(() => {
+      const { teams, names } = doShuffle(lastMembers);
+      renderTeams(teams, names);
+      dice.classList.remove('rolling');
+    }, 650);
+  }
+
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  function playDiceRoll() {
+    audioCtx.resume();
+    // サイコロが転がる音：短いクリック音を不規則に連打
+    const clicks = [0, 60, 110, 150, 200, 240, 280, 330, 390, 460, 520, 580, 630];
+    clicks.forEach(t => {
+      setTimeout(() => {
+        const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.03, audioCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < data.length; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (data.length * 0.2));
+        }
+        const src = audioCtx.createBufferSource();
+        const gain = audioCtx.createGain();
+        gain.gain.value = 0.15;
+        src.buffer = buf;
+        src.connect(gain);
+        gain.connect(audioCtx.destination);
+        src.start();
+      }, t);
+    });
+    // 最後にコトッと止まる音
+    setTimeout(() => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.frequency.value = 200;
+      gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.15);
+    }, 660);
+  }
+
+  // 初期化
+  updateCustomNames();
+
+  document.getElementById('members').addEventListener('input', () => {
+    if (nameMode === 'custom') updateCustomNames();
+  });
+</script>
+</body>
+</html>
