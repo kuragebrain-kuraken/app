@@ -38,6 +38,8 @@
     height: 80px;
     align-items: center;
     perspective: 400px;
+    overflow: hidden;
+    clip-path: inset(0);
   }
 
   .dice {
@@ -124,6 +126,8 @@
     font-family: inherit;
   }
   textarea:focus { outline: none; border-color: #444; }
+  textarea::placeholder { color: #333; }
+  .custom-name-input::placeholder { color: #333; }
 
   /* 分け方 */
   .split-toggle {
